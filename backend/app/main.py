@@ -113,7 +113,7 @@ def ask(body: AskRequest):
         )
         for n, h in enumerate(hits, 1)
     ]
-    cited = {int(n) for n in re.findall(r"\[(\d+)\]", answer)}
+    cited = {int(n) for group in re.findall(r"\[([\d,\s]+)\]", answer) for n in re.findall(r"\d+", group)}
     return AskResponse(answer=answer, sources=[s for s in sources if s.number in cited] or sources)
 
 
