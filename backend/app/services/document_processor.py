@@ -1,40 +1,22 @@
-import os
-from pypdf import PdfReader
 import csv
+import io
+from pypdf import PdfReader
 
 
-UPLOAD_FOLDER = "uploads"
+def extract_text(filename: str, data: bytes) -> str:
+    """Extract text from an uploaded file held in memory."""
+    name = filename.lower()
 
+    if name.endswith(".pdf"):
+        reader = PdfReader(io.BytesIO(data))
+        return "".join(page.extract_text() or "" for page in reader.pages)
 
-def save_file(file):
-    file_path = os.path.join(UPLOAD_FOLDER, file.filename)
+    elif name.endswith(".txt"):
+        return data.decode("utf-8", errors="replace")
 
-    with open(file_path, "wb") as buffer:
-        buffer.write(file.file.read())
-
-    return file_path
-
-
-def extract_text(file_path: str) -> str:
-
-    if file_path.endswith(".pdf"):
-        reader = PdfReader(file_path)
-        text = ""
-        for page in reader.pages:
-            text += page.extract_text() or ""
-        return text
-
-    elif file_path.endswith(".txt"):
-        with open(file_path, "r", encoding="utf-8") as f:
-            return f.read()
-
-    elif file_path.endswith(".csv"):
-        text = ""
-        with open(file_path, newline='', encoding="utf-8") as csvfile:
-            reader = csv.reader(csvfile)
-            for row in reader:
-                text += " ".join(row) + "\n"
-        return text
+    elif name.endswith(".csv"):
+        rows = csv.reader(io.StringIO(data.decode("utf-8", errors="replace")))
+        return "".join(" ".join(row) + "\n" for row in rows)
 
     else:
         raise ValueError("Unsupported file type")

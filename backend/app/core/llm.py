@@ -45,17 +45,5 @@ def generate_response(prompt: str, provider: str):
         )
         return response.choices[0].message.content
 
-    elif provider == "ollama":
-        import requests
-        response = requests.post(
-            "http://localhost:11434/api/generate",
-            json={
-                "model": "mistral",
-                "prompt": prompt,
-                "stream": False,
-            },
-        )
-        return response.json()["response"]
-
     else:
         raise ValueError(f"Unsupported provider: {provider}")
