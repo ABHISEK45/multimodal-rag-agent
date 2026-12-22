@@ -1,5 +1,6 @@
 import base64
 import os
+import re
 from contextlib import asynccontextmanager
 from typing import Annotated
 
@@ -112,7 +113,8 @@ def ask(body: AskRequest):
         )
         for n, h in enumerate(hits, 1)
     ]
-    return AskResponse(answer=answer, sources=sources)
+    cited = {int(n) for n in re.findall(r"\[(\d+)\]", answer)}
+    return AskResponse(answer=answer, sources=[s for s in sources if s.number in cited] or sources)
 
 
 @app.delete("/files/{file_name}")
