@@ -29,6 +29,7 @@ class Source(BaseModel):
     page: int | None
     kind: str
     snippet: str
+    thumbnail: str | None = None  # data URL of the image, for image sources
 
 
 class AskResponse(BaseModel):

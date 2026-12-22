@@ -1,4 +1,6 @@
+import base64
 import os
+import re
 from contextlib import asynccontextmanager
 from typing import Annotated
 
@@ -69,18 +71,23 @@ async def upload(session_id: SessionForm, file: UploadFile = File(...)):
     name = os.path.basename(file.filename or "").strip()
     if not name:
         raise AppError(400, "The file has no name.")
-    pages = rag.extract(name, data)
     others = {f: n for f, n in store.file_pages(session_id).items() if f != name}
     if len(others) >= rag.MAX_FILES:
         raise AppError(400, f"You can upload at most {rag.MAX_FILES} files. Remove one first.")
-    if name.lower().endswith(".pdf") and sum(others.values()) + len(pages) > rag.MAX_PDF_PAGES:
-        raise AppError(400, f"Your PDFs can have at most {rag.MAX_PDF_PAGES} pages in total.")
-    chunks = [(page, chunk) for page, text in pages for chunk in rag.chunk_text(text)]
-    if not chunks:
-        raise AppError(400, "No text found in this file. Scanned PDFs without a text layer are not supported.")
-    vectors = rag.embed([text for _, text in chunks], title=name)
-    store.replace_file(session_id, name, chunks, vectors)
-    return UploadResponse(file_name=name, chunks=len(chunks))
+    if name.lower().endswith(rag.IMAGE_TYPES):
+        image = rag.load_image(data)
+        rows = [(None, "image", f"Image: {name}", image)]
+        vectors = [rag.embed_image(name, image)]
+    else:
+        pages = rag.extract(name, data)
+        if name.lower().endswith(".pdf") and sum(others.values()) + len(pages) > rag.MAX_PDF_PAGES:
+            raise AppError(400, f"Your PDFs can have at most {rag.MAX_PDF_PAGES} pages in total.")
+        rows = [(page, "text", chunk, None) for page, text in pages for chunk in rag.chunk_text(text)]
+        if not rows:
+            raise AppError(400, "No text found in this file. Scanned PDFs without a text layer are not supported.")
+        vectors = rag.embed([row[2] for row in rows], title=name)
+    store.replace_file(session_id, name, rows, vectors)
+    return UploadResponse(file_name=name, chunks=len(rows))
 
 
 @app.post("/ask", response_model=AskResponse)
@@ -91,14 +98,23 @@ def ask(body: AskRequest):
     hits = [h for h in store.search(body.session_id, vector, rag.TOP_K) if h["score"] >= rag.MIN_SCORE]
     if not hits:
         return AskResponse(answer=rag.NOT_FOUND, sources=[])
-    answer = providers.generate(body.provider, rag.build_prompt(body.question, hits))
+    images = [("image/jpeg", h["thumbnail"]) for h in hits if h["kind"] == "image"]
+    answer = providers.generate(body.provider, rag.build_prompt(body.question, hits), images)
     if answer == rag.NOT_FOUND:
         return AskResponse(answer=answer, sources=[])
     sources = [
-        Source(number=n, file_name=h["file_name"], page=h["page"], kind=h["kind"], snippet=h["content"][:300])
+        Source(
+            number=n,
+            file_name=h["file_name"],
+            page=h["page"],
+            kind=h["kind"],
+            snippet="" if h["kind"] == "image" else h["content"][:300],
+            thumbnail=f"data:image/jpeg;base64,{base64.b64encode(h['thumbnail']).decode()}" if h["thumbnail"] else None,
+        )
         for n, h in enumerate(hits, 1)
     ]
-    return AskResponse(answer=answer, sources=sources)
+    cited = {int(n) for n in re.findall(r"\[(\d+)\]", answer)}
+    return AskResponse(answer=answer, sources=[s for s in sources if s.number in cited] or sources)
 
 
 @app.delete("/files/{file_name}")
