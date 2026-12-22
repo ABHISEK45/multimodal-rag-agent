@@ -80,6 +80,7 @@ def test_same_name_replaces_and_remove_file(client):
     upload(client, A, "france.txt", FRANCE)
     upload(client, A, "other.txt", b"Volcanoes erupt when magma rises.")
     assert len(ask(client, A, "What is the capital of France?").json()["sources"]) == 1
+    assert client.get("/files", params={"session_id": A}).json() == ["france.txt", "other.txt"]
     assert client.delete("/files/france.txt", params={"session_id": A}).json() == {"deleted": 1}
     assert ask(client, A, "What is the capital of France?").json()["sources"] == []
     assert client.post("/clear", json={"session_id": A}).json() == {"deleted": 1}

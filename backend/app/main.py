@@ -117,6 +117,11 @@ def ask(body: AskRequest):
     return AskResponse(answer=answer, sources=[s for s in sources if s.number in cited] or sources)
 
 
+@app.get("/files")
+def list_files(session_id: SessionQuery):
+    return sorted(store.file_pages(session_id))
+
+
 @app.delete("/files/{file_name}")
 def delete_file(file_name: str, session_id: SessionQuery):
     return {"deleted": store.delete_file(session_id, file_name)}
