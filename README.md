@@ -4,7 +4,7 @@
 
 Upload PDFs, text files, CSVs and images, pick a model, and ask questions. Answers are grounded in your files, with numbered source citations (file and page) and thumbnails for images.
 
-**Live demo:** _coming soon_
+**Live demo:** https://multimodal-rag-4uv6.onrender.com (Render free plan: the first request after a quiet spell can take about a minute while the backend wakes up)
 
 ![Screenshot: a question about the NASA sample document answered with a cited page](docs/screenshot.png)
 

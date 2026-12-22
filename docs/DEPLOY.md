@@ -15,7 +15,7 @@ The project `multimodal-rag` (region AWS Asia Pacific, Singapore) already exists
 
 1. In the [Render dashboard](https://dashboard.render.com): **New → Web Service**, connect GitHub, pick `ABHISEK45/multimodal-rag-agent`.
 2. Settings:
-   - **Name:** `multimodal-rag-api` (any name; it becomes `https://<name>.onrender.com`)
+   - **Name:** `multimodal-rag-api` (any name; the URL is `https://<name>.onrender.com`, sometimes with a short suffix Render adds, so copy it from the service page)
    - **Region:** Singapore
    - **Branch:** `main`
    - **Root Directory:** `backend`
@@ -36,7 +36,7 @@ The project `multimodal-rag` (region AWS Asia Pacific, Singapore) already exists
 
 1. **New → Static Site**, same repository.
 2. Settings:
-   - **Name:** `multimodal-rag` (becomes `https://<name>.onrender.com`)
+   - **Name:** `multimodal-rag` (the URL is `https://<name>.onrender.com`, sometimes with a short suffix; copy it from the site page)
    - **Branch:** `main`
    - **Root Directory:** `frontend`
    - **Build Command:** `npm ci && npm run build`
