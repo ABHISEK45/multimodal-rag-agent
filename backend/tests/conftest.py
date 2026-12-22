@@ -7,10 +7,12 @@ import pytest
 
 os.environ.setdefault("DATABASE_URL", "postgresql://postgres:postgres@localhost:5432/postgres")
 os.environ["GEMINI_API_KEY"] = "test-key"  # never used: all model calls are mocked
+os.environ.pop("OPENAI_API_KEY", None)
+os.environ.pop("ANTHROPIC_API_KEY", None)
 
 from fastapi.testclient import TestClient  # noqa: E402
 
-from app import rag, store  # noqa: E402
+from app import providers, rag, store  # noqa: E402
 from app.main import app  # noqa: E402
 
 
@@ -31,11 +33,11 @@ def calls(monkeypatch):
     monkeypatch.setattr(rag, "MIN_SCORE", 0.2)  # the real threshold is tuned for Gemini vectors
     monkeypatch.setattr(rag, "embed", lambda texts, title=None: [fake_vector(t) for t in texts])
 
-    def fake_generate(prompt, provider):
+    def fake_generate(provider, prompt, images=()):
         prompts.append(prompt)
         return "Paris is the capital of France [1]."
 
-    monkeypatch.setattr(rag, "generate", fake_generate)
+    monkeypatch.setattr(providers, "generate", fake_generate)
     return prompts
 
 
