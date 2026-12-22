@@ -53,15 +53,17 @@ def file_pages(session_id: str) -> dict[str, int]:
     return dict(rows)
 
 
-def replace_file(session_id: str, file_name: str, chunks: list[tuple], vectors: list) -> None:
-    """Delete expired rows and any earlier copy of this file, then insert the new chunks."""
+def replace_file(session_id: str, file_name: str, rows: list[tuple], vectors: list) -> None:
+    """rows are (page, kind, content, thumbnail) tuples, one per vector."""
+    # Delete expired rows and any earlier copy of this file, then insert the new rows.
     with connect() as conn, conn.transaction():
         conn.execute("DELETE FROM chunks WHERE created_at < now() - interval '24 hours'")
         conn.execute("DELETE FROM chunks WHERE session_id = %s AND file_name = %s", (session_id, file_name))
         with conn.cursor() as cur:
             cur.executemany(
-                "INSERT INTO chunks (session_id, file_name, page, content, embedding) VALUES (%s, %s, %s, %s, %s)",
-                [(session_id, file_name, page, text, Vector(vec)) for (page, text), vec in zip(chunks, vectors)],
+                """INSERT INTO chunks (session_id, file_name, page, kind, content, thumbnail, embedding)
+                   VALUES (%s, %s, %s, %s, %s, %s, %s)""",
+                [(session_id, file_name, *row, Vector(vec)) for row, vec in zip(rows, vectors)],
             )
 
 
@@ -70,11 +72,11 @@ def search(session_id: str, vector: list[float], k: int) -> list[dict]:
     with connect() as conn:
         conn.execute("SET hnsw.iterative_scan = strict_order")  # keep scanning until k rows pass the filter
         rows = conn.execute(
-            """SELECT file_name, page, kind, content, 1 - (embedding <=> %(v)s) AS score
+            """SELECT file_name, page, kind, content, thumbnail, 1 - (embedding <=> %(v)s) AS score
                FROM chunks WHERE session_id = %(s)s ORDER BY embedding <=> %(v)s LIMIT %(k)s""",
             {"v": Vector(vector), "s": session_id, "k": k},
         ).fetchall()
-    keys = ("file_name", "page", "kind", "content", "score")
+    keys = ("file_name", "page", "kind", "content", "thumbnail", "score")
     return [dict(zip(keys, row)) for row in rows]
 
 
