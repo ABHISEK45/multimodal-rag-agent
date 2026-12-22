@@ -80,6 +80,18 @@ def test_same_name_replaces_and_remove_file(client):
     upload(client, A, "france.txt", FRANCE)
     upload(client, A, "other.txt", b"Volcanoes erupt when magma rises.")
     assert len(ask(client, A, "What is the capital of France?").json()["sources"]) == 1
+    assert client.get("/files", params={"session_id": A}).json() == ["france.txt", "other.txt"]
     assert client.delete("/files/france.txt", params={"session_id": A}).json() == {"deleted": 1}
     assert ask(client, A, "What is the capital of France?").json()["sources"] == []
     assert client.post("/clear", json={"session_id": A}).json() == {"deleted": 1}
+
+
+def test_only_cited_sources_are_returned(client, monkeypatch):
+    from app import providers
+
+    upload(client, A, "france.txt", FRANCE)
+    upload(client, A, "paris.txt", b"Paris is the capital and largest city of France.")
+    upload(client, A, "lyon.txt", b"Lyon is a large city in France, not its capital.")
+    monkeypatch.setattr(providers, "generate", lambda provider, prompt, images=(): "Paris [1, 3].")
+    sources = ask(client, A, "What is the capital of France?").json()["sources"]
+    assert [s["number"] for s in sources] == [1, 3]
