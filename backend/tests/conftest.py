@@ -26,18 +26,25 @@ def fake_vector(text: str) -> list[float]:
     return [v / norm if any(vec) else 1e-6 for v in vec]
 
 
+class Calls(list):
+    """Prompts sent to the answer model; .images holds the images sent with them."""
+
+
 @pytest.fixture
 def calls(monkeypatch):
     """Mock every model call and record the prompts sent to the answer model."""
-    prompts = []
+    prompts, images = Calls(), []
     monkeypatch.setattr(rag, "MIN_SCORE", 0.2)  # the real threshold is tuned for Gemini vectors
     monkeypatch.setattr(rag, "embed", lambda texts, title=None: [fake_vector(t) for t in texts])
+    monkeypatch.setattr(rag, "embed_image", lambda title, jpeg: fake_vector(title.replace("_", " ")))
 
-    def fake_generate(provider, prompt, images=()):
+    def fake_generate(provider, prompt, images_sent=()):
         prompts.append(prompt)
+        images.extend(images_sent)
         return "Paris is the capital of France [1]."
 
     monkeypatch.setattr(providers, "generate", fake_generate)
+    prompts.images = images
     return prompts
 
 
