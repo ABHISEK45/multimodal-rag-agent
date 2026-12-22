@@ -43,7 +43,7 @@ export default function App() {
   const uploadSample = () =>
     run("Loading the sample document…", async () => {
       const blob = await (await fetch("/sample.pdf")).blob();
-      await api.uploadFile(new File([blob], "nasa-sample.pdf", { type: "application/pdf" }));
+      await api.uploadFile(new File([blob], "nasa-sls-fact-sheet.pdf", { type: "application/pdf" }));
       setFiles(await api.listFiles());
     });
 
@@ -95,7 +95,7 @@ export default function App() {
             />
           </label>
           <button className="secondary" onClick={uploadSample} disabled={!!busy}>
-            Try a sample document
+            Try a sample document (NASA SLS fact sheet)
           </button>
         </div>
         <p className="muted small">PDF, TXT, CSV, PNG or JPG · up to 5 files, 10 MB each, 30 PDF pages in total</p>
