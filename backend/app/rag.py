@@ -5,6 +5,7 @@ import re
 
 from google import genai
 from google.genai import types
+from PIL import Image
 from pypdf import PdfReader
 
 from app.schemas import AppError
@@ -26,6 +27,8 @@ MAX_FILE_BYTES = 10 * 1024 * 1024
 MAX_FILES = 5  # per session
 MAX_PDF_PAGES = 30  # per session
 FILE_TYPES = (".pdf", ".txt", ".csv")
+IMAGE_TYPES = (".png", ".jpg", ".jpeg")
+IMAGE_PX = 768  # stored copy of each image: used as the thumbnail and sent to the answer model
 NOT_FOUND = "I couldn't find that in your documents."
 
 PROMPT = """Answer the question using only the numbered sources below.
@@ -42,7 +45,7 @@ def extract(file_name: str, data: bytes) -> list[tuple[int | None, str]]:
     """Return (page, text) pairs for an uploaded file. Page is None for TXT and CSV."""
     name = file_name.lower()
     if not name.endswith(FILE_TYPES):
-        raise AppError(400, "Unsupported file type. Upload a PDF, TXT or CSV file.")
+        raise AppError(400, "Unsupported file type. Upload a PDF, TXT, CSV, PNG or JPG file.")
     if name.endswith(".pdf"):
         try:
             reader = PdfReader(io.BytesIO(data))
@@ -60,6 +63,21 @@ def extract(file_name: str, data: bytes) -> list[tuple[int | None, str]]:
     if name.endswith(".csv"):
         text = "\n".join(" ".join(row) for row in csv.reader(io.StringIO(text)))
     return [(None, text)]
+
+
+def load_image(data: bytes) -> bytes:
+    """Check that the upload is a real PNG or JPEG and return a downscaled JPEG copy."""
+    try:
+        image = Image.open(io.BytesIO(data))
+        if image.format not in ("PNG", "JPEG"):
+            raise ValueError(image.format)
+        image = image.convert("RGB")
+        image.thumbnail((IMAGE_PX, IMAGE_PX))
+    except Exception:
+        raise AppError(400, "This image could not be read. Upload a PNG or JPG file.")
+    out = io.BytesIO()
+    image.save(out, "JPEG", quality=80)
+    return out.getvalue()
 
 
 def chunk_text(text: str) -> list[str]:
@@ -106,10 +124,28 @@ def embed(texts: list[str], title: str | None = None) -> list[list[float]]:
     return vectors
 
 
-def build_prompt(question: str, hits: list[dict]) -> str:
-    sources = "\n\n".join(
-        f"[{n}] {h['file_name']}" + (f", page {h['page']}" if h["page"] else "") + f"\n{h['content']}"
-        for n, h in enumerate(hits, 1)
+def embed_image(title: str, jpeg: bytes) -> list[float]:
+    """Embed an image (with its file name) into the same vector space as the text."""
+    content = types.Content(
+        parts=[types.Part.from_text(text=f"title: {title}"), types.Part.from_bytes(data=jpeg, mime_type="image/jpeg")]
     )
+    client = gemini()
+    result = client.models.embed_content(
+        model=EMBED_MODEL, contents=[content], config=types.EmbedContentConfig(output_dimensionality=EMBED_DIM)
+    )
+    return result.embeddings[0].values
+
+
+def build_prompt(question: str, hits: list[dict]) -> str:
+    """Number the sources; images are attached to the model call in the same order."""
+    sources, images = [], 0
+    for n, h in enumerate(hits, 1):
+        if h["kind"] == "image":
+            images += 1
+            sources.append(f"[{n}] {h['file_name']}\n(attached image {images})")
+        else:
+            page = f", page {h['page']}" if h["page"] else ""
+            sources.append(f"[{n}] {h['file_name']}{page}\n{h['content']}")
+    sources = "\n\n".join(sources)
     return PROMPT.format(not_found=NOT_FOUND, sources=sources, question=question)
 
