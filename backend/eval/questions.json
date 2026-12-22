@@ -1,0 +1,28 @@
+{
+  "document": "../../frontend/public/sample.pdf",
+  "file_name": "nasa-sls-fact-sheet.pdf",
+  "questions": [
+    {"question": "When did SLS launch on the Artemis I mission?", "pages": [1]},
+    {"question": "What speed does Orion need to reach to be sent to the Moon?", "pages": [1]},
+    {"question": "How much mass can the Block 1 rocket send to the Moon?", "pages": [1, 3]},
+    {"question": "Which mission will be the first to use the exploration upper stage?", "pages": [1, 4]},
+    {"question": "How tall is the Block 1 rocket and how much does it weigh when fueled?", "pages": [2]},
+    {"question": "How much launch thrust will the Block 2 configuration provide?", "pages": [2, 3]},
+    {"question": "Which company is the lead contractor for the core stage?", "pages": [2]},
+    {"question": "How many gallons of propellant does the core stage store?", "pages": [2]},
+    {"question": "Where are the SLS core stages built?", "pages": [2]},
+    {"question": "What is trans-lunar injection?", "pages": [3]},
+    {"question": "How many seconds of RS-25 engine tests were run before Artemis I?", "pages": [3]},
+    {"question": "Who builds the solid rocket boosters and how much thrust does each produce?", "pages": [3]},
+    {"question": "Which engine powers the interim cryogenic propulsion stage, and how much thrust does it make?", "pages": [4]},
+    {"question": "How many companies support the development of SLS?", "pages": [4]},
+    {"question": "What payloads did the Orion stage adapter carry on Artemis I?", "pages": [4]}
+  ],
+  "off_topic": [
+    "What is the boiling point of mercury?",
+    "Who wrote Pride and Prejudice?",
+    "How do I bake sourdough bread?",
+    "What is the capital of Australia?",
+    "How does photosynthesis work?"
+  ]
+}

@@ -1,0 +1,23 @@
+# Output of `python -m eval.eval_retrieval`, run once on 22 Dec 2026 (MIN_SCORE was 0.5 at the time; now 0.65).
+HIT  top pages [1, 1, 2] score 0.798  When did SLS launch on the Artemis I mission?
+HIT  top pages [1, 3, 1] score 0.788  What speed does Orion need to reach to be sent to the Moon?
+HIT  top pages [1, 2, 4] score 0.805  How much mass can the Block 1 rocket send to the Moon?
+HIT  top pages [4, 1, 1] score 0.768  Which mission will be the first to use the exploration upper stage?
+HIT  top pages [2, 1, 2] score 0.796  How tall is the Block 1 rocket and how much does it weigh when fueled?
+HIT  top pages [2, 1, 2] score 0.817  How much launch thrust will the Block 2 configuration provide?
+HIT  top pages [2, 2, 4] score 0.805  Which company is the lead contractor for the core stage?
+HIT  top pages [2, 1, 3] score 0.817  How many gallons of propellant does the core stage store?
+HIT  top pages [2, 2, 4] score 0.815  Where are the SLS core stages built?
+HIT  top pages [3, 1, 4] score 0.765  What is trans-lunar injection?
+HIT  top pages [3, 3, 4] score 0.787  How many seconds of RS-25 engine tests were run before Artemis I?
+HIT  top pages [3, 3, 2] score 0.797  Who builds the solid rocket boosters and how much thrust does each produce?
+HIT  top pages [4, 4, 1] score 0.793  Which engine powers the interim cryogenic propulsion stage, and how much thrust does it make?
+HIT  top pages [4, 2, 4] score 0.813  How many companies support the development of SLS?
+HIT  top pages [4, 4, 1] score 0.802  What payloads did the Orion stage adapter carry on Artemis I?
+
+20 chunks, 15 questions
+hit@1: 15/15 = 100%
+hit@3: 15/15 = 100%
+top-1 score, answerable questions: min 0.765, max 0.817
+top-1 score, off-topic questions:  min 0.481, max 0.555
+current MIN_SCORE: 0.5
