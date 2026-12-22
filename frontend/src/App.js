@@ -66,7 +66,6 @@ function App() {
           <option value="gemini">Gemini</option>
           <option value="claude">Claude</option>
           <option value="openai">OpenAI</option>
-          <option value="ollama">Ollama</option>
         </select>
 
         <input
