@@ -12,7 +12,11 @@ from app.schemas import AppError
 # ---- Settings: every model name and limit lives here ----
 EMBED_MODEL = "gemini-embedding-2"
 EMBED_DIM = 768
-ANSWER_MODELS = {"gemini": "gemini-3.5-flash-lite"}  # alternative: "gemini-3.8-flash"
+ANSWER_MODELS = {  # one model per provider; each is enabled only when its API key is set
+    "gemini": "gemini-3.5-flash-lite",  # alternative: "gemini-3.8-flash"
+    "openai": "gpt-6-luna",
+    "claude": "claude-haiku-5-5",
+}
 EMBED_BATCH = 20  # texts per embedding request (the model allows 8,192 tokens per request)
 CHUNK_SIZE = 800  # characters
 CHUNK_OVERLAP = 150  # characters
@@ -109,8 +113,3 @@ def build_prompt(question: str, hits: list[dict]) -> str:
     )
     return PROMPT.format(not_found=NOT_FOUND, sources=sources, question=question)
 
-
-def generate(prompt: str, provider: str) -> str:
-    client = gemini()  # keep a reference: the SDK closes its HTTP client when the Client is freed
-    response = client.models.generate_content(model=ANSWER_MODELS[provider], contents=prompt)
-    return (response.text or "").strip() or NOT_FOUND

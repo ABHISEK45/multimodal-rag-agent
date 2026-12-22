@@ -2,13 +2,15 @@ import os
 from contextlib import asynccontextmanager
 from typing import Annotated
 
+import anthropic
+import openai
 from dotenv import load_dotenv
 from fastapi import FastAPI, File, Form, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from google.genai import errors as genai_errors
 
-from app import rag, store
+from app import providers, rag, store
 from app.schemas import SESSION_PATTERN, AppError, AskRequest, AskResponse, ClearRequest, Source, UploadResponse
 
 load_dotenv()
@@ -41,15 +43,22 @@ async def app_error(request, e: AppError):
 
 
 @app.exception_handler(genai_errors.APIError)
-async def model_error(request, e: genai_errors.APIError):
-    if e.code == 429:
-        return JSONResponse({"detail": "The Gemini free-tier quota is used up. Please try again later."}, 429)
+@app.exception_handler(openai.APIError)
+@app.exception_handler(anthropic.APIError)
+async def model_error(request, e: Exception):
+    if 429 in (getattr(e, "code", None), getattr(e, "status_code", None)):
+        return JSONResponse({"detail": "The model's quota or rate limit was reached. Please try again later."}, 429)
     return JSONResponse({"detail": "The model service returned an error. Please try again."}, 502)
 
 
 @app.get("/health")
 def health():
     return {"status": "ok"}
+
+
+@app.get("/providers")
+def list_providers():
+    return providers.available()
 
 
 @app.post("/upload", response_model=UploadResponse)
@@ -76,13 +85,13 @@ async def upload(session_id: SessionForm, file: UploadFile = File(...)):
 
 @app.post("/ask", response_model=AskResponse)
 def ask(body: AskRequest):
-    if body.provider not in rag.ANSWER_MODELS:
-        raise AppError(400, f"The model '{body.provider}' is not available.")
+    if body.provider not in [p["id"] for p in providers.available()]:
+        raise AppError(400, f"The model '{body.provider}' is not configured on this server.")
     [vector] = rag.embed([body.question])
     hits = [h for h in store.search(body.session_id, vector, rag.TOP_K) if h["score"] >= rag.MIN_SCORE]
     if not hits:
         return AskResponse(answer=rag.NOT_FOUND, sources=[])
-    answer = rag.generate(rag.build_prompt(body.question, hits), body.provider)
+    answer = providers.generate(body.provider, rag.build_prompt(body.question, hits))
     if answer == rag.NOT_FOUND:
         return AskResponse(answer=answer, sources=[])
     sources = [
